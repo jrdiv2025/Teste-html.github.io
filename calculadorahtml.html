@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Detector de Anomalias Visuais</title>
+
+<style>
+body{
+    margin:0;
+    background:black;
+    overflow:hidden;
+}
+
+video,canvas{
+    position:absolute;
+    width:100vw;
+    height:100vh;
+    object-fit:cover;
+}
+
+#info{
+    position:absolute;
+    top:10px;
+    left:10px;
+    color:#00ff00;
+    background:rgba(0,0,0,.5);
+    padding:10px;
+    font-family:Arial;
+    z-index:10;
+}
+</style>
+</head>
+<body>
+
+<div id="info">
+Anomalias detectadas: <span id="count">0</span>
+</div>
+
+<video id="video" autoplay playsinline></video>
+<canvas id="canvas"></canvas>
+
+<script>
+
+const video = document.getElementById('video');
+const canvas = document.getElementById('canvas');
+const ctx = canvas.getContext('2d', {willReadFrequently:true});
+
+let anterior = null;
+
+navigator.mediaDevices.getUserMedia({
+    video:{
+        facingMode:"environment"
+    }
+})
+.then(stream=>{
+    video.srcObject = stream;
+});
+
+video.addEventListener('loadedmetadata',()=>{
+
+    canvas.width = video.videoWidth;
+    canvas.height = video.videoHeight;
+
+    analisar();
+});
+
+function analisar(){
+
+    ctx.drawImage(video,0,0);
+
+    const atual = ctx.getImageData(
+        0,0,
+        canvas.width,
+        canvas.height
+    );
+
+    let alteracoes = 0;
+
+    if(anterior){
+
+        const a = atual.data;
+        const b = anterior.data;
+
+        for(let i=0;i<a.length;i+=40){
+
+            const dif =
+                Math.abs(a[i]-b[i])+
+                Math.abs(a[i+1]-b[i+1])+
+                Math.abs(a[i+2]-b[i+2]);
+
+            if(dif > 40){
+                alteracoes++;
+            }
+        }
+    }
+
+    document.getElementById("count").textContent =
+        alteracoes;
+
+    anterior = atual;
+
+    requestAnimationFrame(analisar);
+}
+
+</script>
+
+</body>
+</html>
